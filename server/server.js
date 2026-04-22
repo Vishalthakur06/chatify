@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.js";
 import messageRoutes from "./routes/messages.js";
+import userRoutes from "./routes/users.js";
 
 dotenv.config();
 connectDB();
@@ -22,10 +23,12 @@ const io = new Server(server, {
 });
 
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173", credentials: true }));
-app.use(express.json());
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
+app.use("/api/users", userRoutes);
 
 app.get("/", (_, res) => res.json({ message: "Chatify API running" }));
 
@@ -39,11 +42,9 @@ io.on("connection", (socket) => {
     io.emit("onlineUsers", Array.from(onlineUsers.keys()));
   }
 
-  socket.on("sendMessage", ({ receiverId, message, senderId, _id, createdAt }) => {
-    const receiverSocket = onlineUsers.get(receiverId);
-    if (receiverSocket) {
-      io.to(receiverSocket).emit("receiveMessage", { senderId, receiverId, message, _id, createdAt });
-    }
+  socket.on("sendMessage", (data) => {
+    const receiverSocket = onlineUsers.get(data.receiverId);
+    if (receiverSocket) io.to(receiverSocket).emit("receiveMessage", data);
   });
 
   socket.on("typing", ({ receiverId, senderId }) => {
@@ -56,9 +57,47 @@ io.on("connection", (socket) => {
     if (receiverSocket) io.to(receiverSocket).emit("stopTyping", { senderId });
   });
 
-  socket.on("disconnect", () => {
-    onlineUsers.delete(userId);
-    io.emit("onlineUsers", Array.from(onlineUsers.keys()));
+  socket.on("deleteMessage", ({ messageId, receiverId }) => {
+    const receiverSocket = onlineUsers.get(receiverId);
+    if (receiverSocket) io.to(receiverSocket).emit("messageDeleted", { messageId });
+  });
+
+  socket.on("editMessage", ({ messageId, message, receiverId }) => {
+    const receiverSocket = onlineUsers.get(receiverId);
+    if (receiverSocket) io.to(receiverSocket).emit("messageEdited", { messageId, message });
+  });
+
+  socket.on("reactMessage", ({ messageId, reactions, receiverId }) => {
+    const receiverSocket = onlineUsers.get(receiverId);
+    if (receiverSocket) io.to(receiverSocket).emit("messageReacted", { messageId, reactions });
+  });
+
+  socket.on("markRead", ({ senderId, receiverId }) => {
+    const senderSocket = onlineUsers.get(senderId);
+    if (senderSocket) io.to(senderSocket).emit("messagesRead", { by: receiverId });
+  });
+
+  socket.on("userOnline", async (userId) => {
+    if (userId) {
+      onlineUsers.set(userId, socket.id);
+      io.emit("onlineUsers", Array.from(onlineUsers.keys()));
+    }
+  });
+
+  socket.on("statusUpdate", ({ userId, status }) => {
+    io.emit("userStatusUpdate", { userId, status });
+  });
+
+  socket.on("disconnect", async () => {
+    if (userId) {
+      await fetch(`http://localhost:${process.env.PORT || 5000}/api/users/lastseen`, {
+        method: "PUT",
+        headers: { "Authorization": `Bearer ${socket.handshake.auth.token}` },
+      }).catch(() => {});
+      io.emit("userLastSeen", { userId, time: new Date() });
+      onlineUsers.delete(userId);
+      io.emit("onlineUsers", Array.from(onlineUsers.keys()));
+    }
   });
 });
 

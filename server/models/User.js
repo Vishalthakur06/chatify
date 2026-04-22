@@ -7,6 +7,10 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true },
     password: { type: String, required: true, minlength: 6 },
     avatar: { type: String, default: "" },
+    bio: { type: String, default: "", maxlength: 150 },
+    status: { type: String, default: "Hey there! I am using Chatify", maxlength: 100 },
+    lastSeen: { type: Date, default: Date.now },
+    blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   },
   { timestamps: true }
 );

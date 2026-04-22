@@ -1,11 +1,11 @@
 import { useEffect } from "react";
-import { initSocket, getSocket } from "../lib/socket";
+import { initSocket } from "../lib/socket";
 import useAuthStore from "../store/authStore";
 import useChatStore from "../store/chatStore";
 
 const useSocket = () => {
   const { user } = useAuthStore();
-  const { addMessage, setOnlineUsers, setTyping } = useChatStore();
+  const { addMessage, setOnlineUsers, setTyping, applyDelete, applyEdit, applyReaction, applyRead, setUserStatus, setUserLastSeen } = useChatStore();
 
   useEffect(() => {
     if (!user) return;
@@ -15,12 +15,24 @@ const useSocket = () => {
     socket.on("onlineUsers", setOnlineUsers);
     socket.on("typing", ({ senderId }) => setTyping(senderId, true));
     socket.on("stopTyping", ({ senderId }) => setTyping(senderId, false));
+    socket.on("messageDeleted", ({ messageId }) => applyDelete(messageId));
+    socket.on("messageEdited", ({ messageId, message }) => applyEdit(messageId, message));
+    socket.on("messageReacted", ({ messageId, reactions }) => applyReaction(messageId, reactions));
+    socket.on("messagesRead", () => applyRead());
+    socket.on("userStatusUpdate", ({ userId, status }) => setUserStatus(userId, status));
+    socket.on("userLastSeen", ({ userId, time }) => setUserLastSeen(userId, time));
 
     return () => {
-      socket.off("receiveMessage", addMessage);
-      socket.off("onlineUsers", setOnlineUsers);
+      socket.off("receiveMessage");
+      socket.off("onlineUsers");
       socket.off("typing");
       socket.off("stopTyping");
+      socket.off("messageDeleted");
+      socket.off("messageEdited");
+      socket.off("messageReacted");
+      socket.off("messagesRead");
+      socket.off("userStatusUpdate");
+      socket.off("userLastSeen");
     };
   }, [user]);
 };

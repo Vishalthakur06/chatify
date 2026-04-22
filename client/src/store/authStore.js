@@ -50,6 +50,12 @@ const useAuthStore = create((set, get) => ({
     set({ user: null });
     toast.success("Logged out");
   },
+
+  updateUser: (updated) => {
+    const merged = { ...get().user, ...updated };
+    localStorage.setItem("chatify_user", JSON.stringify(merged));
+    set({ user: merged });
+  },
 }));
 
 export default useAuthStore;

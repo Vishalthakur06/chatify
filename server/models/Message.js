@@ -4,8 +4,13 @@ const messageSchema = new mongoose.Schema(
   {
     sender: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     receiver: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    message: { type: String, required: true },
-    read: { type: Boolean, default: false },
+    message: { type: String, default: "" },
+    audioUrl: { type: String, default: "" },
+    replyTo: { type: mongoose.Schema.Types.ObjectId, ref: "Message", default: null },
+    reactions: [{ emoji: String, userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" } }],
+    deleted: { type: Boolean, default: false },
+    edited: { type: Boolean, default: false },
+    readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   },
   { timestamps: true }
 );
