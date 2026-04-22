@@ -31,7 +31,7 @@ export const sendMessage = async (req, res) => {
       replyTo: replyTo || null,
     });
     const populated = await newMessage.populate("replyTo", "message sender audioUrl deleted");
-    res.status(201).json(populated);
+    res.status(201).json({ ...populated.toObject(), senderName: req.user.name });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

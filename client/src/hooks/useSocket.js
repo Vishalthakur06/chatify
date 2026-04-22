@@ -2,16 +2,30 @@ import { useEffect } from "react";
 import { initSocket } from "../lib/socket";
 import useAuthStore from "../store/authStore";
 import useChatStore from "../store/chatStore";
+import useNotificationStore from "../store/notificationStore";
 
 const useSocket = () => {
   const { user } = useAuthStore();
-  const { addMessage, setOnlineUsers, setTyping, applyDelete, applyEdit, applyReaction, applyRead, setUserStatus, setUserLastSeen } = useChatStore();
+  const { addMessage, setOnlineUsers, setTyping, applyDelete, applyEdit, applyReaction, applyRead, setUserStatus, setUserLastSeen, selectedUser } = useChatStore();
+  const { addUnread, showNotification, playSound } = useNotificationStore();
 
   useEffect(() => {
     if (!user) return;
     const socket = initSocket(user._id);
 
-    socket.on("receiveMessage", addMessage);
+    socket.on("receiveMessage", (msg) => {
+      addMessage(msg);
+      if (selectedUser?._id !== msg.senderId) {
+        addUnread(msg.senderId);
+        showNotification(`New message from ${msg.senderName || "User"}`, {
+          body: msg.message || "🎤 Voice message",
+          tag: `msg-${msg.senderId}`,
+        });
+      } else {
+        playSound();
+      }
+    });
+
     socket.on("onlineUsers", setOnlineUsers);
     socket.on("typing", ({ senderId }) => setTyping(senderId, true));
     socket.on("stopTyping", ({ senderId }) => setTyping(senderId, false));
@@ -34,7 +48,7 @@ const useSocket = () => {
       socket.off("userStatusUpdate");
       socket.off("userLastSeen");
     };
-  }, [user]);
+  }, [user, selectedUser]);
 };
 
 export default useSocket;

@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import useAuthStore from "./store/authStore";
 import useThemeStore from "./store/themeStore";
+import useNotificationStore from "./store/notificationStore";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Chat from "./pages/Chat";
@@ -19,7 +20,8 @@ const PublicRoute = ({ children }) => {
 
 const App = () => {
   const { init } = useThemeStore();
-  useEffect(() => { init(); }, []);
+  const { initSound } = useNotificationStore();
+  useEffect(() => { init(); initSound(); }, []);
 
   return (
     <BrowserRouter>

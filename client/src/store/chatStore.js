@@ -39,6 +39,9 @@ const useChatStore = create((set, get) => ({
     try {
       const res = await api.get(`/messages/${user._id}`);
       set({ messages: res.data });
+      // Clear unread when opening chat
+      const { clearUnread } = require("../store/notificationStore").default.getState();
+      clearUnread(user._id);
     } catch {
       toast.error("Failed to load messages");
     } finally {

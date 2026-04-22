@@ -2,6 +2,7 @@ import { create } from "zustand";
 import api from "../lib/axios";
 import { getSocket } from "../lib/socket";
 import useAuthStore from "./authStore";
+import useChatStore from "./chatStore";
 import toast from "react-hot-toast";
 
 const useProfileStore = create((set, get) => ({
@@ -28,6 +29,8 @@ const useProfileStore = create((set, get) => ({
     try {
       const res = await api.put("/users/me/avatar", { avatar });
       useAuthStore.getState().updateUser(res.data);
+      // Refresh users list to show updated avatar
+      await useChatStore.getState().fetchUsers();
       toast.success("Avatar updated!");
       return true;
     } catch (err) {

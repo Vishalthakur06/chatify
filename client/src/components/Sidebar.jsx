@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { RiSearchLine, RiLogoutBoxLine, RiMoonLine, RiSunLine, RiUserLine } from "react-icons/ri";
+import { RiSearchLine, RiLogoutBoxLine, RiMoonLine, RiSunLine, RiUserLine, RiBellLine } from "react-icons/ri";
 import { formatDistanceToNow } from "date-fns";
 import useChatStore from "../store/chatStore";
 import useAuthStore from "../store/authStore";
 import useThemeStore from "../store/themeStore";
 import useProfileStore from "../store/profileStore";
+import useNotificationStore from "../store/notificationStore";
 import Avatar from "./Avatar";
 import Spinner from "./Spinner";
 import ProfileModal from "./ProfileModal";
@@ -14,9 +15,10 @@ const Sidebar = ({ onSelectUser }) => {
   const { user, logout } = useAuthStore();
   const { isDark, toggle } = useThemeStore();
   const { blockedUsers, fetchBlockedUsers } = useProfileStore();
+  const { unreadCount, initSound, requestPermission } = useNotificationStore();
   const [showProfile, setShowProfile] = useState(false);
 
-  useEffect(() => { fetchUsers(); fetchBlockedUsers(); }, []);
+  useEffect(() => { fetchUsers(); fetchBlockedUsers(); initSound(); requestPermission(); }, []);
 
   const getLastSeen = (userId) => {
     const time = userLastSeen[userId];
@@ -104,8 +106,13 @@ const Sidebar = ({ onSelectUser }) => {
                 >
                   <Avatar name={u.name} avatar={u.avatar} size="md" online={isOnline} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                       <p className={`text-sm font-medium truncate ${isSelected ? "text-white" : ""}`}>{u.name}</p>
+                      {unreadCount[u._id] > 0 && (
+                        <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-500 text-white font-bold">
+                          {unreadCount[u._id]}
+                        </span>
+                      )}
                       {isBlocked && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">
                           Blocked
